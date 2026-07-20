@@ -4,6 +4,7 @@ import os
 import joblib
 
 import numpy as np
+import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
@@ -23,7 +24,7 @@ from keras.callbacks import ReduceLROnPlateau, CSVLogger
 from src.CCSTrainer_extra.UnscaledMAECallback import UnscaledMAECallback
 
 
-def train_a_fold(train_data, val_data, test_data, adduct_encoder, y_scaler, fold, fold_dir, nn):
+def train_a_fold(train_data, val_data, test_data, adduct_encoder, y_scaler, X_scaler, fold, fold_dir, nn):
     # Unpack data
     X_train, adducts_train_encoded, y_train_scaled = train_data
     X_val, adducts_val_encoded, y_val_scaled = val_data
@@ -57,6 +58,7 @@ def train_a_fold(train_data, val_data, test_data, adduct_encoder, y_scaler, fold
     # Save the model, the y_scaler and the onehot_encoder
     model.save(os.path.join(fold_dir, f'model.keras'))
     joblib.dump(y_scaler, os.path.join(fold_dir, f'y_scaler.pkl'))
+    joblib.dump(X_scaler, os.path.join(fold_dir, "X_scaler.pkl"))
     joblib.dump(adduct_encoder, os.path.join(fold_dir, f'adduct_encoder.pkl'))
 
     # Plot the loss curves
@@ -174,6 +176,11 @@ def _evaluate_fold(train_data, val_data, test_data, model, y_scaler, fold, fold_
     pred_scaled = model.predict([X_test, adducts_test_encoded], batch_size=32, verbose=0).flatten()
     y_pred = y_scaler.inverse_transform(pred_scaled.reshape(-1, 1)).flatten()
     y_test = y_scaler.inverse_transform(y_test_scaled.reshape(-1, 1)).flatten()
+
+    # Calculate the absolute errors and save them
+    absolute_errors = np.abs(y_test - y_pred)
+    errors_df = pd.DataFrame({"True_CCS": y_test, "Predicted_CCS": y_pred, "Absolute_Error": absolute_errors})
+    errors_df.to_csv(os.path.join(fold_dir, "test_absolute_errors.csv"), index=False)
 
     # Linear regression between y_test and y_pred
     linreg = LinearRegression()

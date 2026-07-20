@@ -315,6 +315,7 @@ class CCSTrainer:
             test_data=(test_fingerprints, adducts_test_encoded, test_y_scaled),
             adduct_encoder=adduct_encoder,
             y_scaler=y_scaler,
+            X_scaler=X_scaler,
             fold=fold,
             fold_dir=fold_dir,
             nn=nn
