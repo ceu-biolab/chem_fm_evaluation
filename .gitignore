@@ -3,3 +3,4 @@ logs/
 resources
 results
 *.pyc
+.idea/
