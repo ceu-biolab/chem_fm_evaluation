@@ -591,6 +591,41 @@ class PrepareDataset:
         print("Final len", len(df))
 
 
+class PrepareGNNData:
+    """Create the minimal SMILES dataset consumed by the graph baseline.
+
+    Unlike ``UnifyEmbeddings``, this step deliberately does not intersect
+    molecular representations.  The GNN is trained from molecular graphs, so
+    it only needs the completed molecular metadata and a valid SMILES string.
+    """
+
+    def __init__(
+        self,
+        input_csv="resources/all_datasets_completed.csv",
+        output_csv="resources/all_datasets_gnn.csv",
+    ):
+        if not os.path.exists(input_csv):
+            raise FileNotFoundError(f"{input_csv} does not exist. Run PrepareDataset first.")
+
+        df = pd.read_csv(input_csv)
+        required_columns = ['dataset', 'inchi', 'smile', 'adduct', 'm/z', 'ccs']
+        missing_columns = set(required_columns) - set(df.columns)
+        if missing_columns:
+            raise ValueError(f"Missing required columns in {input_csv}: {sorted(missing_columns)}")
+
+        # Do not remove duplicate measurements here: CCSTrainer's existing
+        # per-scenario duplicate handling is reused by GNNTrainer.
+        df['smile'] = df['smile'].fillna('').astype(str).str.strip()
+        # The merged source CSV can contain a repeated header row and mixed
+        # textual/numeric target values.  The common trainer's duplicate
+        # handling requires a numeric target, so discard only rows that cannot
+        # be interpreted as a target measurement.
+        df['ccs'] = pd.to_numeric(df['ccs'], errors='coerce')
+        gnn_df = df.loc[(df['smile'] != '') & df['ccs'].notna(), required_columns].copy()
+        gnn_df.to_csv(output_csv, index=False)
+        print(f"Saved {len(gnn_df)} SMILES-bearing rows to {output_csv}")
+
+
 class UnifyEmbeddings:
     """
     Unifies molecular embeddings by finding common compounds across different representation files.

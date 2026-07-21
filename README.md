@@ -47,6 +47,18 @@ nvcr.io/nim/nvidia/molmim:1.0.0
 Run the full pipeline:
 python main.py
 
+Run only the SMILES graph-neural-network baseline (after generating
+`resources/all_datasets_completed.csv`):
+python run_gnn.py
+
+This creates `resources/all_datasets_gnn.csv` from every completed row with a
+SMILES and trains a fixed, adduct-aware GNN with the same five-fold
+`GroupKFold` strategy as the existing baselines. It does not create
+fingerprints, run embedding models, or intersect representation datasets. The
+model uses four residual 256-dimensional GINEConv layers, one-hot adduct
+conditioning at every layer, sum/mean/max pooling, and a 512→256→1 regression
+head. Results are written to `results/gnn/`, including `mae_summary.txt`.
+
 ### What main.py Does
 
 1. Environment setup (KERAS_BACKEND=torch)
