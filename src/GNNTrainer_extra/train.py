@@ -12,16 +12,10 @@ import numpy as np
 import torch
 from sklearn.metrics import (
     mean_absolute_error,
-    mean_absolute_percentage_error,
     mean_squared_error,
-    median_absolute_error,
     r2_score,
 )
 from sklearn.linear_model import LinearRegression
-from sktime.performance_metrics.forecasting import (
-    mean_squared_percentage_error,
-    median_absolute_percentage_error,
-)
 from torch import nn
 from torch.optim import AdamW
 from torch.optim.lr_scheduler import ReduceLROnPlateau
@@ -80,12 +74,8 @@ def _evaluate_and_save(model, loaders, y_scaler, fold_dir: str, fold: int, devic
     fitted_predictions = fitted_line.predict(targets.reshape(-1, 1)).ravel()
     metrics = {
         "MAE": mean_absolute_error(targets, predictions),
-        "MedAE": median_absolute_error(targets, predictions),
         "MSE": mean_squared_error(targets, predictions),
         "R²": r2_score(predictions, fitted_predictions),
-        "MAPE(%)": mean_absolute_percentage_error(targets, predictions),
-        "MSPE(%)": mean_squared_percentage_error(targets, predictions),
-        "MedAPE(%)": median_absolute_percentage_error(targets, predictions),
     }
     evaluation_path = os.path.join(f"{fold_dir[:-6]}_results.csv")
     write_header = not os.path.exists(evaluation_path)

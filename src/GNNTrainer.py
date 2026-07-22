@@ -104,7 +104,6 @@ class GNNTrainer:
             lines.append("")
         with open(summary_path, "w") as handle:
             handle.write("\n".join(lines))
-        print(f"  - MAE summary written to {summary_path}")
         return summary_path
 
     def _train_fold(self, train_df, validation_df, test_df, fold: int, fold_prefix: str) -> None:
@@ -118,7 +117,6 @@ class GNNTrainer:
         validation_adducts = encoder.transform(validation_df[["adduct"]].fillna("[none]"))
         test_adducts = encoder.transform(test_df[["adduct"]].fillna("[none]"))
         fold_dir = f"{fold_prefix}_fold{fold + 1}"
-        print(f"  - Training GNN fold {fold + 1}")
         train_gnn_fold(
             train_df,
             validation_df,

@@ -623,7 +623,6 @@ class PrepareGNNData:
         df['ccs'] = pd.to_numeric(df['ccs'], errors='coerce')
         gnn_df = df.loc[(df['smile'] != '') & df['ccs'].notna(), required_columns].copy()
         gnn_df.to_csv(output_csv, index=False)
-        print(f"Saved {len(gnn_df)} SMILES-bearing rows to {output_csv}")
 
 
 class UnifyEmbeddings:

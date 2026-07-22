@@ -20,8 +20,6 @@ def load_data(csv_filepath, dataset_name, columns):
         - Automatically flattens feature columns when provided as list
     """
 
-    print(f"  - Loading data for dataset '{dataset_name}'")
-
     # Load the CSV file without specifying columns to get all
     df = pandas.read_csv(csv_filepath)
 
@@ -41,8 +39,6 @@ def load_data(csv_filepath, dataset_name, columns):
             keep_columns.append(value)
     df = df[[col for col in keep_columns if col in df.columns]]
 
-    print(f"    ◦ Loaded {len(df)} rows for dataset '{dataset_name}'")
-
     return df
 
 
@@ -61,15 +57,10 @@ def handle_duplicates(train_val_test_df, columns, ccs_threshold, train_val_dbs):
     # Reset index at the beginning to ensure consistency
     train_val_test_df = train_val_test_df.reset_index(drop=True)
 
-    # Print starting number of rows
-    initial_rows = len(train_val_test_df)
-    print(f"    ◦ Initial number of rows: {initial_rows}")
-
     # Identify duplicates based on id_col and adduct_col
     duplicates = train_val_test_df[train_val_test_df.duplicated(subset=[columns["id"], columns["adduct"]], keep=False)]
 
     # Process duplicates to remove all the compounds if, at least one, differs more than a 3% from the mean
-    removed_groups = 0
     keep_indices = []
     if not duplicates.empty:
         for (_, _), group in duplicates.groupby([columns["id"], columns["adduct"]]):
@@ -79,12 +70,6 @@ def handle_duplicates(train_val_test_df, columns, ccs_threshold, train_val_dbs):
             if all(abs(ccs - mean_ccs) / mean_ccs <= ccs_threshold for ccs in ccs_values):
                 # Keep all indices from the group
                 keep_indices.extend(group.index)
-            else:
-                removed_groups += 1
-        # Calculate total items removed (all duplicate rows minus kept rows)
-        items_removed = len(duplicates) - len(keep_indices)
-        print(f"    ◦ Number of items removed due to >3% CCS variation: {items_removed}")
-
     # Create deduplicated DataFrame using kept indices
     deduplicated_df = train_val_test_df.loc[keep_indices].copy()
 
@@ -101,7 +86,6 @@ def handle_duplicates(train_val_test_df, columns, ccs_threshold, train_val_dbs):
         (deduplicated_df['dataset'].isin(train_val_dbs)) &
         (deduplicated_df.duplicated(subset=[columns["id"], columns["adduct"]], keep=False))
         ]
-    additional_removed = 0
     if not train_val_duplicates.empty:
         # Group by id_col and adduct_col, keep one row with averaged CCS
         grouped = train_val_duplicates.groupby([columns["id"], columns["adduct"]])
@@ -112,7 +96,6 @@ def handle_duplicates(train_val_test_df, columns, ccs_threshold, train_val_dbs):
             first_row = group.iloc[0].copy()
             first_row['ccs'] = avg_ccs
             keep_rows.append(first_row)
-            additional_removed += len(group) - 1  # Count removed duplicates
         # Create DataFrame from kept rows
         keep_df = pandas.DataFrame(keep_rows).reset_index(drop=True)
         # Remove all train_val_duplicates from deduplicated_df
@@ -122,14 +105,7 @@ def handle_duplicates(train_val_test_df, columns, ccs_threshold, train_val_dbs):
         ]
         # Concatenate the kept rows with averaged CCS
         deduplicated_df = pandas.concat([deduplicated_df, keep_df], ignore_index=True)
-        items_removed = len(train_val_duplicates) - len(keep_df)
-        print(f"    ◦ Number of items removed due to duplication in train_val: {items_removed}")
     # Reset indices one last time
     deduplicated_df = deduplicated_df.reset_index(drop=True)
-
-    # Print summary
-    final_rows = len(deduplicated_df)
-    print(f"    ◦ Removed {initial_rows-final_rows} rows, {removed_groups} groups\n"
-          f"    ◦ Final number of rows: {final_rows}")
 
     return deduplicated_df

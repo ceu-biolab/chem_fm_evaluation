@@ -158,12 +158,11 @@ class CCSTrainer:
             train_val_test_df = pd.concat([train_val_df, test_df])
 
         # Remove duplicates that differ in their ccs more than a 'ccs_threshold' per one
-        print(f"  - Removing duplicates which differ more than a {round(ccs_threshold*100)} per cent")
         train_val_test_df = handle_duplicates(
             train_val_test_df=train_val_test_df,
             columns=columns,
             ccs_threshold=ccs_threshold,
-            train_val_dbs=train_val_dbs
+            train_val_dbs=train_val_dbs,
         )
         return train_val_test_df
 
