@@ -17,7 +17,7 @@ from sklearn.metrics import (
 )
 from sklearn.linear_model import LinearRegression
 from torch import nn
-from torch.optim import AdamW
+from torch.optim import RMSprop
 from torch.optim.lr_scheduler import ReduceLROnPlateau
 from torch_geometric.loader import DataLoader
 from tqdm.auto import tqdm
@@ -115,9 +115,9 @@ def train_gnn_fold(
         json.dump({"invalid_smiles_skipped": skipped}, handle, indent=2)
 
     loaders = {
-        "train": _loader(datasets["train"], 64, shuffle=True),
-        "val": _loader(datasets["val"], 64, shuffle=False),
-        "test": _loader(datasets["test"], 64, shuffle=False),
+        "train": _loader(datasets["train"], 32, shuffle=True),
+        "val": _loader(datasets["val"], 32, shuffle=False),
+        "test": _loader(datasets["test"], 32, shuffle=False),
     }
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = MolecularGNN(
@@ -125,8 +125,24 @@ def train_gnn_fold(
         BOND_FEATURE_DIM,
         train_adducts.shape[1],
     ).to(device)
-    optimizer = AdamW(model.parameters(), lr=1e-3, weight_decay=1e-5)
-    scheduler = ReduceLROnPlateau(optimizer, mode="min", factor=0.2, patience=25, min_lr=5e-6)
+    optimizer = RMSprop(
+        model.parameters(),
+        lr=1e-4,
+        alpha=0.7,
+        momentum=0.7,
+        eps=1e-7,
+        weight_decay=0.0,
+        centered=False,
+    )
+    scheduler = ReduceLROnPlateau(
+        optimizer,
+        mode="min",
+        factor=0.2,
+        patience=30,
+        threshold=0.001,
+        threshold_mode="abs",
+        min_lr=5e-6,
+    )
     loss_function = nn.L1Loss()
 
     best_validation_loss = float("inf")
@@ -134,7 +150,7 @@ def train_gnn_fold(
     epochs_without_improvement = 0
     history: list[dict[str, float]] = []
     progress_bar = tqdm(
-        range(1, 501),
+        range(1, 10001),
         desc=f"GNN fold {fold + 1}",
         unit="epoch",
         dynamic_ncols=True,
@@ -166,7 +182,7 @@ def train_gnn_fold(
             epochs_without_improvement = 0
         else:
             epochs_without_improvement += 1
-            if epochs_without_improvement >= 75:
+            if epochs_without_improvement >= 100:
                 progress_bar.set_postfix_str("early stopping")
                 break
     progress_bar.close()
