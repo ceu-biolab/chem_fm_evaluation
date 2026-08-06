@@ -1,0 +1,16 @@
+name: molformer_env
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - gcc     
+  - gxx     
+  - pip
+  - pip:
+    - torch
+    - pandas
+    - datasets
+    - transformers==4.36.2
+    - accelerate==0.27.2
+    - scikit-learn
